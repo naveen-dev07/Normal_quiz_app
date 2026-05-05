@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dangerous Math Quiz</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #001e4d;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .quiz-container {
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            font-size: 26px;
+            color: #001e4d;
+            padding-bottom: 15px;
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        hr {
+            border: 0;
+            height: 1px;
+            background: #ccc;
+            margin-bottom: 25px;
+        }
+
+        .question {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            font-style: italic;
+            font-weight: 700;
+            color: #001e4d;
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+
+        .answer-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .answer-btn {
+            background: #fff;
+            color: #222;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 15px;
+            font-weight: 700;
+            width: 100%;
+            border: 1px solid #777;
+            padding: 12px 15px;
+            text-align: left;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        /* Hover effect only if button is NOT disabled */
+        .answer-btn:hover:not([disabled]) {
+            background: #f0f0f0;
+            padding-left: 20px;
+        }
+
+        .next-btn {
+            background: #001e4d;
+            color: white;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            width: 160px;
+            border: 0;
+            padding: 12px;
+            margin: 0 auto;
+            display: none; /* Initially hidden */
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* Status Classes */
+        .correct {
+            background-color: #9aeabc !important;
+            border-color: #6fb38d !important;
+        }
+
+        .incorrect {
+            background-color: #ff9393 !important;
+            border-color: #d97b7b !important;
+        }
+
+        .answer-btn[disabled] {
+            cursor: no-drop;
+        }
+        body, .question, .answer-btn, .next-btn, h1 {
+    font-family: 'JetBrains Mono', monospace;
+}
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <h1>Normal Quiz</h1>
+        <hr>
+        
+        <div class="quiz-content">
+            <h2 id="question" class="question">Loading...</h2>
+            
+            <div id="answer-list" class="answer-list">
+                <!-- Buttons injected by JS -->
+            </div>
+
+            <button id="next-btn" class="next-btn">Next</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "Solve the Gaussian Integral: what is the value of ∫_{-∞}^{∞} e^{-x²} dx?",
+                answers: [
+                    { text: "√π", correct: true },
+                    { text: "π", correct: false },
+                    { text: "1/2 √π", correct: false },
+                    { text: "e^π", correct: false },
+                ]
+            },
+            {
+                question: "What is the result of the Basel Problem: ∑_{n=1}^{∞} (1/n²)?",
+                answers: [
+                    { text: "π²/4", correct: false },
+                    { text: "π/6", correct: false },
+                    { text: "π²/6", correct: true },
+                    { text: "ln(2)", correct: false },
+                ]
+            },
+            {
+                question: "Using Euler's Identity, what is the value of ln(-1)?",
+                answers: [
+                    { text: "0", correct: false },
+                    { text: "iπ", correct: true },
+                    { text: "Undefined", correct: false },
+                    { text: "e^i", correct: false },
+                ]
+            },
+            {
+                question: "Find the value of the 'Improper Integral': ∫_{0}^{∞} (sin x / x) dx",
+                answers: [
+                    { text: "π", correct: false },
+                    { text: "1", correct: false },
+                    { text: "π/2", correct: true },
+                    { text: "∞", correct: false },
+                ]
+            },
+            {
+                question: "Evaluate 'Feynman's Integral': ∫_{0}^{∞} (e^{-x²} - e^{-ax²}) / x² dx (a > 0)",
+                answers: [
+                    { text: "√π (√a - 1)", correct: true },
+                    { text: "π (a - 1)", correct: false },
+                    { text: "1/2 ln(a)", correct: false },
+                    { text: "√(π/a)", correct: false },
+                ]
+            }
+        ];
+
+        let questionElement = document.getElementById("question");
+        let answerList = document.getElementById("answer-list");
+        let nextBtn = document.getElementById("next-btn");
+
+        let questionIndex = 0;
+        let score = 0;
+
+        function quizStart() {
+            questionIndex = 0;
+            score = 0;
+            nextBtn.innerHTML = "Next Question";
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetState();
+            let currentQuestion = questions[questionIndex];
+            let questionNo = questionIndex + 1;
+            questionElement.innerHTML = questionNo + ". " + currentQuestion.question;
+
+            currentQuestion.answers.forEach(answer => {
+                const button = document.createElement("button");
+                button.innerHTML = answer.text;
+                button.classList.add("answer-btn");
+                answerList.appendChild(button);
+                if (answer.correct) {
+                    button.dataset.correct = answer.correct;
+                }
+                button.addEventListener("click", selectAnswer);
+            });
+        }
+
+        function resetState() {
+            nextBtn.style.display = "none";
+            while (answerList.firstChild) {
+                answerList.removeChild(answerList.firstChild);
+            }
+        }
+
+        function selectAnswer(e) {
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.dataset.correct === "true";
+
+            if (isCorrect) {
+                selectedBtn.classList.add("correct");
+                score++;
+            } else {
+                selectedBtn.classList.add("incorrect");
+            }
+
+            // Highlighting correct and disabling all
+            Array.from(answerList.children).forEach(button => {
+                if (button.dataset.correct === "true") {
+                    button.classList.add("correct");
+                }
+                button.disabled = true;
+            });
+
+            nextBtn.style.display = "block";
+        }
+
+        function showScore() {
+            resetState();
+            questionElement.innerHTML = `You finished the challenge! <br><br> Your Final Score: ${score} / ${questions.length}`;
+            nextBtn.innerHTML = "Try Again";
+            nextBtn.style.display = "block";
+        }
+
+        function handleNextButton() {
+            questionIndex++;
+            if (questionIndex < questions.length) {
+                showQuestion();
+            } else {
+                showScore();
+            }
+        }
+
+        nextBtn.addEventListener("click", () => {
+            if (questionIndex < questions.length) {
+                handleNextButton();
+            } else {
+                quizStart();
+            }
+        });
+
+        // Initialize Quiz
+        quizStart();
+    </script>
+</body>
+</html>
